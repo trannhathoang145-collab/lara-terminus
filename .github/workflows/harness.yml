@@ -20,7 +20,9 @@ permissions:
 
 jobs:
   harness:
-    runs-on: macos-26-intel
+    # arm64 runner: XPF's xpf.c reads arm thread-state fields (__pc),
+    # which do not exist in __darwin_x86_thread_state64 (x86_64).
+    runs-on: macos-26
 
     steps:
       - name: checkout
