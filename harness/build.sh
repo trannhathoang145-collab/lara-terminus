@@ -33,7 +33,8 @@ clang -fblocks -O1 \
   -Iharness \
   harness/main.c harness/xpfh_kernproc_rootvnode.c \
   $XPF_SRCS $CHOMA_SRCS \
-  -framework Compression -lxpc \
+  # macOS SDK has no libxpc.tbd for -lxpc; Foundation re-exports libxpc.
+  -framework Compression -framework Foundation \
   -o build/harness
 
 echo "[build] test_guard..."
