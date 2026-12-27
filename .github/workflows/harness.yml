@@ -1,0 +1,64 @@
+name: xpf-harness
+
+# Resolves lara's kernel offsets (cpu_ttep, proc struct size, allproc,
+# kernproc, rootvnode) from the exact iPhone18,2 / 24B156 kernelcache using
+# the FilzaJailed27 XPF source (vendored in harness/XPF) plus finders ported
+# from lara's vendored libxpf.dylib — the machine-independent check of the
+# values the app consumes on device.
+#
+# Also runs the guard unit test (harness/test_guard.c) over
+# lara/kexploit/offset_guard.h with simulated device states.
+
+on:
+  push:
+    branches: [ main, terminus-ios27 ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: macos-26-intel
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: fetch exact-build kernelcache (iPhone18,2 / 24B156)
+        run: |
+          curl -L --fail --retry 3 --max-time 300 \
+            -o kernelcache-24B156 \
+            "https://github.com/${{ github.repository }}/releases/download/nightly/kernelcache-24B156"
+          echo "d793e8d5d75f95263d6900b5c10eb16f9edf2ebc8bc7ddb5fcbae966dea1ed7b  kernelcache-24B156" | shasum -a 256 -c -
+          ls -la kernelcache-24B156
+
+      - name: build harness
+        run: |
+          chmod +x harness/build.sh
+          ./harness/build.sh
+
+      - name: run harness against 24B156 kernelcache
+        run: |
+          set +e
+          ./build/harness kernelcache-24B156 2>&1 | tee harness_output.txt
+          rc=${PIPESTATUS[0]}
+          echo "harness exit code: $rc"
+          # A nonzero exit means XPF failed to load the kernelcache at all;
+          # symbol mismatches are reported in-band and do not fail the run.
+          exit $rc
+
+      - name: guard unit test (mock data)
+        run: |
+          set -e
+          ./build/test_guard | tee guard_test.txt
+
+      - name: upload harness output
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-output
+          path: |
+            harness_output.txt
+            guard_test.txt
+          if-no-files-found: error
