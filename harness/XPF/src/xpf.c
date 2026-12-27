@@ -4,6 +4,10 @@
 #include <choma/MachOByteOrder.h>
 #include <choma/BufferedStream.h>
 #include <mach/machine.h>
+// macOS CI build: arm_thread_state64_t / ARM_THREAD_STATE64 (used for the
+// fileset LC_UNIXTHREAD kernelEntry extraction) are not pulled in by the
+// default headers when compiling for x86_64 — include them explicitly.
+#include <mach/arm/thread_status.h>
 #include "xpf.h"
 #include "decompress.h"
 
